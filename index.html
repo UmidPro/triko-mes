@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TRIKO MES</title>
+<meta name="theme-color" content="#0f766e">
+<style>
+:root{
+  --bg:#f6f7f8;--card:#fff;--ink:#14181f;--muted:#5d6673;--line:#e3e6ea;
+  --brand:#0f766e;--brand-ink:#fff;--soft:#e6f2f1;--warn:#b45309;--warn-bg:#fdf3e4;
+  --bad:#b42318;--bad-bg:#fdecea;--ok:#15803d;--ok-bg:#e8f5ec;--r:12px;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1216;--card:#171b21;--ink:#e8ebef;--muted:#9aa3ae;--line:#272d35;
+  --brand:#2dd4bf;--brand-ink:#04211e;--soft:#11302d;--warn:#f5b04a;--warn-bg:#33260f;
+  --bad:#f97066;--bad-bg:#3a1513;--ok:#4ade80;--ok-bg:#10301c;}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:16px}
+header.top{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.logo{font-weight:800;letter-spacing:.5px}
+.logo span{color:var(--brand)}
+.grow{flex:1}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px}
+h1{font-size:22px;margin:4px 0 12px}
+h2{font-size:17px;margin:0 0 10px}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+input:focus,select:focus{outline:2px solid var(--brand);outline-offset:-1px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;min-height:42px}
+.btn.main{background:var(--brand);color:var(--brand-ink);border-color:var(--brand);font-weight:600}
+.btn.bad{color:var(--bad)}
+.btn.full{width:100%;margin-top:14px}
+.btn:disabled{opacity:.55;cursor:default}
+.link{background:none;border:0;color:var(--brand);cursor:pointer;padding:0;text-decoration:underline}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding:8px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+.tab{padding:8px 14px;border-radius:999px;border:0;background:none;cursor:pointer;white-space:nowrap;color:var(--muted)}
+.tab.on{background:var(--soft);color:var(--brand);font-weight:600}
+.list .it{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.list .it:first-child{border-top:0}
+.it .t{font-weight:600}
+.badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--brand)}
+.badge.warn{background:var(--warn-bg);color:var(--warn)}
+.badge.bad{background:var(--bad-bg);color:var(--bad)}
+.badge.ok{background:var(--ok-bg);color:var(--ok)}
+.err{background:var(--bad-bg);color:var(--bad);padding:10px 12px;border-radius:10px;margin-top:10px;font-size:14px}
+.empty{text-align:center;padding:24px 8px;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px}
+.kpi b{display:block;font-size:22px}
+dialog{border:0;border-radius:16px;padding:0;width:min(520px,calc(100% - 24px));background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0008}
+dialog .card{border:0;margin:0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:20}
+.sel-holat{width:auto;padding:6px 8px;font-size:13px}
+@media (max-width:480px){.row{grid-template-columns:1fr}.kpi b{font-size:18px}}
+</style>
+</head>
+<body>
+<div id="app"><div class="wrap"><p class="muted">Yuklanmoqda…</p></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
+<script>
+// ====== SOZLAMA: Supabase → Settings → API ======
+const CONFIG = {
+  url: 'https://ggyvuhgeisayknwcxbng.supabase.co',
+  key: 'sb_publishable_cMdXShomHGXRUTVfAfjMDA_0NDBdHyv'   // ochiq (publishable) kalit — RLS himoya qiladi
+};
+// ================================================
+
+const ROLLAR = {egasi:'Korxona egasi',rejachi:'Rejachi',master:'Master',otk:'OTK',omborchi:'Omborchi',buxgalter:'Buxgalter',toquvchi:'To‘quvchi'};
+const HOLATLAR = {ishlayapti:['Ishlayapti','ok'],"to'xtagan":['To‘xtagan','bad'],"ta'mirda":['Ta’mirda','warn'],"bo'sh":['Bo‘sh','']};
+const BHOLAT = {yangi:['Yangi',''],jarayonda:['Jarayonda','warn'],yopilgan:['Yopilgan','ok'],storno:['Storno','bad']};
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Number(n || 0).toLocaleString('ru-RU', {maximumFractionDigits: 1});
+const tel = s => String(s || '').replace(/\D/g, '');
+const telEmail = t => tel(t) + '@triko-mes.uz';   // telefon → ichki login (SMS pulsiz)
+
+const S = {user: null, azolik: null, korxonalar: [], tab: 'buyurtmalar', data: {}};
+let sb = null;
+
+function toast(m){document.querySelectorAll('.toast').forEach(t=>t.remove());const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),2600)}
+function xatoMatn(e){
+  const m = (e && (e.message || e.error_description)) || String(e);
+  if (/Invalid login/i.test(m)) return 'Telefon yoki parol noto‘g‘ri';
+  if (/already registered/i.test(m)) return 'Bu raqam allaqachon ro‘yxatdan o‘tgan. Kirish bo‘limidan kiring';
+  if (/Password should be/i.test(m)) return 'Parol kamida 6 belgidan iborat bo‘lsin';
+  if (/row-level security|permission denied/i.test(m)) return 'Bu amal uchun ruxsatingiz yo‘q';
+  if (/duplicate key/i.test(m)) return 'Bunday yozuv allaqachon bor';
+  if (/Failed to fetch|NetworkError/i.test(m)) return 'Internet yo‘q yoki server javob bermadi';
+  return m;
+}
+const rol = () => S.azolik?.rol;
+const huquq = (...r) => r.includes(rol());
+
+// ---------------- Kirish ----------------
+function viewKirish(rejim = 'kirish'){
+  const roy = rejim === 'royxat';
+  $('#app').innerHTML = `
+  <div class="wrap" style="max-width:420px;padding-top:48px">
+    <div class="logo" style="font-size:26px;text-align:center">TRIKO <span>MES</span></div>
+    <p class="muted" style="text-align:center;margin:4px 0 24px">Trikotaj sexi boshqaruvi</p>
+    <form class="card" id="f">
+      <h2>${roy ? 'Ro‘yxatdan o‘tish' : 'Kirish'}</h2>
+      ${roy ? '<label>Ismingiz</label><input name="ism" required autocomplete="name">' : ''}
+      <label>Telefon raqam</label>
+      <input name="tel" required inputmode="tel" placeholder="+998 90 123 45 67" autocomplete="tel">
+      <label>Parol</label>
+      <input name="parol" type="password" required minlength="6" autocomplete="${roy ? 'new-password' : 'current-password'}">
+      <div id="e"></div>
+      <button class="btn main full">${roy ? 'Ro‘yxatdan o‘tish' : 'Kirish'}</button>
+      <p class="small muted" style="text-align:center;margin:14px 0 0">
+        ${roy ? 'Hisobingiz bormi? <button type="button" class="link" id="sw">Kirish</button>'
+              : 'Birinchi marta? <button type="button" class="link" id="sw">Ro‘yxatdan o‘ting</button>'}
+      </p>
+    </form>
+  </div>`;
+  $('#sw').onclick = () => viewKirish(roy ? 'kirish' : 'royxat');
+  $('#f').onsubmit = async ev => {
+    ev.preventDefault();
+    const f = new FormData(ev.target), b = ev.target.querySelector('.btn.main');
+    const t = tel(f.get('tel'));
+    if (t.length < 9) { $('#e').innerHTML = '<div class="err">Telefon raqamni to‘liq kiriting</div>'; return; }
+    const telefon = t.length === 9 ? '998' + t : t;
+    b.disabled = true; $('#e').innerHTML = '';
+    try {
+      const email = telEmail(telefon), password = f.get('parol');
+      const r = roy
+        ? await sb.auth.signUp({email, password, options: {data: {ism: f.get('ism').trim(), telefon}}})
+        : await sb.auth.signInWithPassword({email, password});
+      if (r.error) throw r.error;
+      if (roy && !r.data.session) throw new Error('Supabase’da "Confirm email" o‘chirilmagan: Authentication → Providers → Email');
+      await boshlash();
+    } catch (e) { $('#e').innerHTML = `<div class="err">${esc(xatoMatn(e))}</div>`; b.disabled = false; }
+  };
+}
+
+// ---------------- Korxona ----------------
+async function korxonalarniYukla(){
+  const {data, error} = await sb.from('azoliklar').select('rol, korxona_id, korxonalar(id, nomi, tarif, obuna_holati)').eq('user_id', S.user.id).eq('faol', true);
+  if (error) throw error;
+  S.korxonalar = data || [];
+}
+
+function viewKorxonaOchish(){
+  $('#app').innerHTML = `
+  <div class="wrap" style="max-width:460px;padding-top:40px">
+    <form class="card" id="f">
+      <h2>Korxonangizni oching</h2>
+      <p class="muted small" style="margin:0 0 8px">Siz korxona egasi bo‘lasiz. Xodimlarni keyin telefon raqami orqali qo‘shasiz.</p>
+      <label>Korxona nomi</label>
+      <input name="nomi" required minlength="2" placeholder="Masalan: Aziz Tekstil">
+      <div id="e"></div>
+      <button class="btn main full">Korxona ochish</button>
+    </form>
+    <p class="small muted" style="text-align:center">Sizni boshqa korxona xodim sifatida qo‘shishi kerakmi? Egasiga telefon raqamingizni bering, so‘ng <button class="link" id="yangila">yangilang</button>.</p>
+    <p style="text-align:center"><button class="link" id="chiq">Chiqish</button></p>
+  </div>`;
+  $('#chiq').onclick = chiqish;
+  $('#yangila').onclick = boshlash;
+  $('#f').onsubmit = async ev => {
+    ev.preventDefault();
+    const nomi = new FormData(ev.target).get('nomi');
+    const {error} = await sb.rpc('korxona_ochish', {p_nomi: nomi});
+    if (error) { $('#e').innerHTML = `<div class="err">${esc(xatoMatn(error))}</div>`; return; }
+    toast('Korxona ochildi'); await boshlash();
+  };
+}
+
+// ---------------- Asosiy oyna ----------------
+const TABLAR = [
+  ['buyurtmalar','Buyurtmalar'],['mashinalar','Mashinalar'],['xodimlar','Xodimlar'],['audit','Jurnal']
+];
+
+function viewAsosiy(){
+  const k = S.azolik.korxonalar;
+  const tablar = TABLAR.filter(([id]) => id !== 'audit' || huquq('egasi','rejachi','buxgalter'));
+  $('#app').innerHTML = `
+  <header class="top">
+    <div class="logo">TRIKO <span>MES</span></div>
+    <div class="grow"></div>
+    ${S.korxonalar.length > 1
+      ? `<select id="kx" class="sel-holat">${S.korxonalar.map(a => `<option value="${a.korxona_id}" ${a.korxona_id === k.id ? 'selected' : ''}>${esc(a.korxonalar.nomi)}</option>`).join('')}</select>`
+      : `<span class="small muted">${esc(k.nomi)}</span>`}
+    <button class="btn" id="chiq" title="Chiqish" style="min-height:36px;padding:6px 10px">Chiqish</button>
+  </header>
+  <nav class="tabs">${tablar.map(([id, n]) => `<button class="tab ${S.tab === id ? 'on' : ''}" data-t="${id}">${n}</button>`).join('')}</nav>
+  <main class="wrap" id="main"><p class="muted">Yuklanmoqda…</p></main>`;
+  $('#chiq').onclick = chiqish;
+  document.querySelectorAll('.tab').forEach(b => b.onclick = () => { S.tab = b.dataset.t; viewAsosiy(); });
+  if ($('#kx')) $('#kx').onchange = e => { S.azolik = S.korxonalar.find(a => a.korxona_id === e.target.value); try{localStorage.setItem('tm_k', S.azolik.korxona_id)}catch{}; viewAsosiy(); };
+  ({buyurtmalar: tabBuyurtmalar, mashinalar: tabMashinalar, xodimlar: tabXodimlar, audit: tabAudit})[S.tab]().catch(e => {
+    $('#main').innerHTML = `<div class="err">${esc(xatoMatn(e))}</div>`;
+  });
+}
+
+function modal(html, onSubmit){
+  const d = document.createElement('dialog');
+  d.innerHTML = `<form class="card" method="dialog">${html}<div id="me"></div>
+    <div style="display:flex;gap:8px;margin-top:14px"><button type="button" class="btn" id="mx" style="flex:1">Bekor qilish</button>
+    <button class="btn main" style="flex:1" id="mok">Saqlash</button></div></form>`;
+  document.body.append(d); d.showModal();
+  d.querySelector('#mx').onclick = () => d.remove();
+  d.addEventListener('close', () => d.remove());
+  d.querySelector('form').onsubmit = async ev => {
+    ev.preventDefault();
+    const b = d.querySelector('#mok'); b.disabled = true;
+    try { await onSubmit(new FormData(ev.target), d); d.remove(); }
+    catch (e) { d.querySelector('#me').innerHTML = `<div class="err">${esc(xatoMatn(e))}</div>`; b.disabled = false; }
+  };
+  return d;
+}
+
+// "Shunday qilaymi?" tasdiqlash
+function tasdiq(matn, ok){
+  const d = modal(`<h2>Shunday qilaymi?</h2><p style="margin:0">${matn}</p>`, ok);
+  d.querySelector('#mok').textContent = 'Ha, bajarish';
+}
+
+const kid = () => S.azolik.korxona_id;
+
+// ----- Buyurtmalar -----
+async function tabBuyurtmalar(){
+  const {data, error} = await sb.from('buyurtmalar')
+    .select('id, raqam, miqdor_kg, muddat, holat, ranglar, ustuvorlik, storno_of, yaratilgan, mijozlar(nomi), artikullar(nomi)')
+    .eq('korxona_id', kid()).order('yaratilgan', {ascending: false}).limit(200);
+  if (error) throw error;
+  const faol = data.filter(b => b.holat === 'yangi' || b.holat === 'jarayonda');
+  const bugun = new Date().toISOString().slice(0, 10);
+  const kech = faol.filter(b => b.muddat && b.muddat < bugun).length;
+  const jami = faol.reduce((s, b) => s + Number(b.miqdor_kg), 0);
+  const yoza = huquq('egasi','rejachi');
+  $('#main').innerHTML = `
+    <div class="kpis">
+      <div class="kpi"><span class="small muted">Faol buyurtma</span><b>${faol.length}</b></div>
+      <div class="kpi"><span class="small muted">Jami, kg</span><b>${fmt(jami)}</b></div>
+      <div class="kpi"><span class="small muted">Muddati o‘tgan</span><b style="color:${kech ? 'var(--bad)' : 'inherit'}">${kech}</b></div>
+    </div>
+    <div class="card">
+      <div style="display:flex;align-items:center;margin-bottom:6px"><h2 class="grow" style="margin:0">Buyurtmalar</h2>
+      ${yoza ? '<button class="btn main" id="yangi">+ Buyurtma</button>' : ''}</div>
+      <div class="list">${data.length ? data.map(b => {
+        const [hn, hc] = BHOLAT[b.holat] || [b.holat, ''];
+        const kechikdi = b.muddat && b.muddat < bugun && (b.holat === 'yangi' || b.holat === 'jarayonda');
+        return `<div class="it">
+          <div class="grow">
+            <div class="t">${esc(b.raqam)} · ${esc(b.mijozlar?.nomi || '—')}</div>
+            <div class="small muted">${esc(b.artikullar?.nomi || '')}${b.ranglar ? ' · ' + esc(b.ranglar) : ''} · ${fmt(b.miqdor_kg)} kg${b.muddat ? ' · muddat ' + esc(b.muddat) : ''}</div>
+          </div>
+          ${kechikdi ? '<span class="badge bad">Kechikmoqda</span>' : ''}
+          <span class="badge ${hc}">${hn}</span>
+          ${yoza && b.holat !== 'storno' && !b.storno_of ? `<button class="btn bad small" data-s="${b.id}" data-r="${esc(b.raqam)}" style="min-height:34px;padding:4px 10px">Storno</button>` : ''}
+        </div>`;}).join('') : '<div class="empty">Hali buyurtma yo‘q</div>'}</div>
+    </div>`;
+  if (yoza) $('#yangi').onclick = buyurtmaQosh;
+  document.querySelectorAll('[data-s]').forEach(b => b.onclick = () =>
+    tasdiq(`<b>${esc(b.dataset.r)}</b> buyurtmasi storno qilinadi. U o‘chirilmaydi: teskari hujjat yoziladi va jurnalda qoladi.`, async () => {
+      const {error} = await sb.rpc('buyurtma_storno', {b: b.dataset.s}); if (error) throw error;
+      toast('Storno hujjati yozildi'); viewAsosiy();
+    }));
+}
+
+async function nomBoyichaId(jadval, nomi){
+  nomi = nomi.trim(); if (!nomi) return null;
+  const {data, error} = await sb.from(jadval).upsert({korxona_id: kid(), nomi}, {onConflict: 'korxona_id,nomi'}).select('id').single();
+  if (error) throw error; return data.id;
+}
+
+async function buyurtmaQosh(){
+  const [mj, ar] = await Promise.all([
+    sb.from('mijozlar').select('nomi').eq('korxona_id', kid()).order('nomi'),
+    sb.from('artikullar').select('nomi').eq('korxona_id', kid()).order('nomi')]);
+  modal(`<h2>Yangi buyurtma</h2>
+    <label>Mijoz</label><input name="mijoz" required list="mjl" placeholder="Masalan: Navro‘z Tekstil">
+    <datalist id="mjl">${(mj.data || []).map(m => `<option value="${esc(m.nomi)}">`).join('')}</datalist>
+    <label>Artikul (mato)</label><input name="artikul" required list="arl" placeholder="Masalan: Suprem 30/1">
+    <datalist id="arl">${(ar.data || []).map(m => `<option value="${esc(m.nomi)}">`).join('')}</datalist>
+    <div class="row"><div><label>Miqdor, kg</label><input name="kg" type="number" min="1" step="0.1" required inputmode="decimal"></div>
+    <div><label>Muddat</label><input name="muddat" type="date"></div></div>
+    <label>Ranglar</label><input name="ranglar" placeholder="Oq / Qora">
+    <label>Ustuvorlik</label><select name="ust"><option>Oddiy</option><option>Shoshilinch</option></select>`,
+  async f => {
+    const [mijoz_id, artikul_id] = await Promise.all([nomBoyichaId('mijozlar', f.get('mijoz')), nomBoyichaId('artikullar', f.get('artikul'))]);
+    const {data: raqam, error: e1} = await sb.rpc('keyingi_raqam', {k: kid(), p_turi: 'buyurtma', p_prefiks: 'B'});
+    if (e1) throw e1;
+    const {error} = await sb.from('buyurtmalar').insert({korxona_id: kid(), raqam, mijoz_id, artikul_id,
+      miqdor_kg: Number(f.get('kg')), muddat: f.get('muddat') || null, ranglar: f.get('ranglar') || '', ustuvorlik: f.get('ust')});
+    if (error) throw error;
+    toast(raqam + ' buyurtmasi ochildi'); viewAsosiy();
+  });
+}
+
+// ----- Mashinalar -----
+async function tabMashinalar(){
+  const {data, error} = await sb.from('mashinalar').select('*').eq('korxona_id', kid()).order('raqam');
+  if (error) throw error;
+  const yoza = huquq('egasi','rejachi'), holatQoy = huquq('egasi','rejachi','master');
+  const soni = h => data.filter(m => m.holat === h).length;
+  $('#main').innerHTML = `
+    <div class="kpis">
+      <div class="kpi"><span class="small muted">Ishlayapti</span><b style="color:var(--ok)">${soni('ishlayapti')}</b></div>
+      <div class="kpi"><span class="small muted">To‘xtagan</span><b style="color:var(--bad)">${soni("to'xtagan")}</b></div>
+      <div class="kpi"><span class="small muted">Jami</span><b>${data.length}</b></div>
+    </div>
+    <div class="card">
+      <div style="display:flex;align-items:center;margin-bottom:6px"><h2 class="grow" style="margin:0">Mashinalar</h2>
+      ${yoza ? '<button class="btn main" id="yangi">+ Mashina</button>' : ''}</div>
+      <div class="list">${data.length ? data.map(m => {
+        const [hn, hc] = HOLATLAR[m.holat] || [m.holat, ''];
+        return `<div class="it">
+          <div class="grow"><div class="t">${esc(m.raqam)} · ${esc(m.marka || '—')}</div>
+          <div class="small muted">${m.diametr ? fmt(m.diametr) + '″' : ''}${m.gauge ? ' · ' + m.gauge + 'G' : ''}${m.sistema ? ' · ' + m.sistema + ' sistema' : ''} · ${esc(m.turi)}</div></div>
+          ${holatQoy ? `<select class="sel-holat" data-m="${m.id}">${Object.entries(HOLATLAR).map(([k, [n]]) => `<option value="${k}" ${k === m.holat ? 'selected' : ''}>${n}</option>`).join('')}</select>`
+                     : `<span class="badge ${hc}">${hn}</span>`}
+        </div>`;}).join('') : '<div class="empty">Mashinalarni qo‘shing: raqami, markasi, diametri va gauge</div>'}</div>
+    </div>`;
+  if (yoza) $('#yangi').onclick = () => mashinaQosh(data.length + 1);
+  document.querySelectorAll('[data-m]').forEach(s => s.onchange = async () => {
+    const {error} = await sb.from('mashinalar').update({holat: s.value}).eq('id', s.dataset.m);
+    if (error) { toast(xatoMatn(error)); viewAsosiy(); } else toast('Holat saqlandi');
+  });
+}
+
+function mashinaQosh(n){
+  modal(`<h2>Yangi mashina</h2>
+    <div class="row"><div><label>Raqami</label><input name="raqam" required value="M-${String(n).padStart(2, '0')}"></div>
+    <div><label>Markasi</label><input name="marka" placeholder="Pailung, Mayer, Terrot…"></div></div>
+    <div class="row"><div><label>Diametr, dyuym</label><input name="dia" type="number" step="0.5" min="1" inputmode="decimal"></div>
+    <div><label>Gauge</label><input name="gauge" type="number" min="1" inputmode="numeric"></div></div>
+    <div class="row"><div><label>Sistema soni</label><input name="sis" type="number" min="1" inputmode="numeric"></div>
+    <div><label>Turi</label><select name="turi"><option>Single jersey</option><option>Ribana</option><option>Interlok</option><option>Futer</option><option>Jakkard</option></select></div></div>`,
+  async f => {
+    const num = k => f.get(k) ? Number(f.get(k)) : null;
+    const {error} = await sb.from('mashinalar').insert({korxona_id: kid(), raqam: f.get('raqam').trim(), marka: f.get('marka').trim(),
+      diametr: num('dia'), gauge: num('gauge'), sistema: num('sis'), turi: f.get('turi')});
+    if (error) throw error;
+    toast('Mashina qo‘shildi'); viewAsosiy();
+  });
+}
+
+// ----- Xodimlar -----
+async function tabXodimlar(){
+  const {data: az, error} = await sb.from('azoliklar').select('user_id, rol, faol').eq('korxona_id', kid());
+  if (error) throw error;
+  const {data: pr} = await sb.from('profillar').select('id, ism, telefon').in('id', az.map(a => a.user_id));
+  const P = Object.fromEntries((pr || []).map(p => [p.id, p]));
+  const egasi = huquq('egasi');
+  $('#main').innerHTML = `
+    <div class="card">
+      <div style="display:flex;align-items:center;margin-bottom:6px"><h2 class="grow" style="margin:0">Xodimlar</h2>
+      ${egasi ? '<button class="btn main" id="yangi">+ Xodim</button>' : ''}</div>
+      <div class="list">${az.map(a => `<div class="it">
+        <div class="grow"><div class="t">${esc(P[a.user_id]?.ism || 'Ism kiritilmagan')}${a.user_id === S.user.id ? ' <span class="small muted">(siz)</span>' : ''}</div>
+        <div class="small muted">+${esc(P[a.user_id]?.telefon || '')}</div></div>
+        <span class="badge">${ROLLAR[a.rol] || a.rol}</span></div>`).join('')}</div>
+    </div>
+    ${egasi ? `<p class="small muted">Xodim avval shu saytda o‘z telefon raqami bilan ro‘yxatdan o‘tadi, keyin siz uni shu yerda qo‘shasiz.</p>` : ''}`;
+  if (egasi) $('#yangi').onclick = () => modal(`<h2>Xodim qo‘shish</h2>
+    <label>Telefon raqami</label><input name="tel" required inputmode="tel" placeholder="+998 90 123 45 67">
+    <label>Roli</label><select name="rol">${Object.entries(ROLLAR).filter(([k]) => k !== 'egasi').map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>`,
+    async f => {
+      let t = tel(f.get('tel')); if (t.length === 9) t = '998' + t;
+      const {error} = await sb.rpc('xodim_qoshish', {k: kid(), p_telefon: t, p_rol: f.get('rol')});
+      if (error) throw error; toast('Xodim qo‘shildi'); viewAsosiy();
+    });
+}
+
+// ----- Jurnal (audit) -----
+async function tabAudit(){
+  const {data, error} = await sb.from('audit').select('vaqt, jadval, amal, yangi, oldingi').eq('korxona_id', kid()).order('vaqt', {ascending: false}).limit(100);
+  if (error) throw error;
+  const nomi = {buyurtmalar:'Buyurtma',mashinalar:'Mashina',mijozlar:'Mijoz',artikullar:'Artikul',sexlar:'Sex',filiallar:'Filial'};
+  $('#main').innerHTML = `<div class="card"><h2>O‘zgarishlar jurnali</h2><div class="list">${data.length ? data.map(a => {
+    const y = a.yangi || {}, o = a.oldingi || {};
+    let nima = a.amal === 'INSERT' ? 'qo‘shildi' : 'o‘zgardi';
+    if (a.amal === 'UPDATE' && o.holat !== y.holat) nima = `holat: ${esc(o.holat)} → ${esc(y.holat)}`;
+    return `<div class="it"><div class="grow"><div class="t">${nomi[a.jadval] || esc(a.jadval)} ${esc(y.raqam || y.nomi || '')}</div>
+      <div class="small muted">${nima}</div></div><span class="small muted">${new Date(a.vaqt).toLocaleString('ru-RU', {timeZone: 'Asia/Tashkent', dateStyle: 'short', timeStyle: 'short'})}</span></div>`;
+  }).join('') : '<div class="empty">Hali yozuv yo‘q</div>'}</div></div>`;
+}
+
+// ---------------- Boshlash ----------------
+async function chiqish(){ await sb.auth.signOut(); S.user = null; viewKirish(); }
+
+async function boshlash(){
+  const {data: {session}} = await sb.auth.getSession();
+  if (!session) return viewKirish();
+  S.user = session.user;
+  try { await korxonalarniYukla(); }
+  catch (e) { $('#app').innerHTML = `<div class="wrap"><div class="err">${esc(xatoMatn(e))}</div></div>`; return; }
+  if (!S.korxonalar.length) return viewKorxonaOchish();
+  let oxirgi = null; try { oxirgi = localStorage.getItem('tm_k'); } catch {}
+  S.azolik = S.korxonalar.find(a => a.korxona_id === oxirgi) || S.korxonalar[0];
+  viewAsosiy();
+}
+
+(function(){
+  if (!window.supabase || CONFIG.url.startsWith('SUPABASE')) {
+    $('#app').innerHTML = `<div class="wrap"><div class="err">Sozlama kiritilmagan: index.html ichidagi CONFIG’ga Supabase URL va kalitni yozing.</div></div>`;
+    return;
+  }
+  sb = window.supabase.createClient(CONFIG.url, CONFIG.key);
+  boshlash();
+})();
+</script>
+</body>
+</html>
