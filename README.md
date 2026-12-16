@@ -1,9 +1,16 @@
 # TRIKO MES
 
-Trikotaj (doiraviy to'quv) sexlari uchun ishlab chiqarishni boshqarish tizimi.
+Trikotaj (doiraviy to‘quv) sexlari uchun ishlab chiqarishni boshqarish tizimi.
 
-- **Dastur:** https://umidpro.github.io/triko-mes/
-- **Baza:** Supabase (PostgreSQL). Har bir korxona ma'lumoti qator darajasidagi himoya (RLS) bilan ajratilgan.
-- **`01_sxema.sql`** — bazaning to'liq tuzilmasi: Supabase → SQL Editor → Run.
+- **Demo:** https://umidpro.github.io/triko-mes/
+- **Versiya:** prototip v8.9 — bitta `index.html` fayl, o‘rnatish talab qilinmaydi.
 
-Hozirgi bo'limlar: kirish (telefon + parol), korxona ochish, buyurtmalar (B-0001, storno), mashinalar, xodimlar va rollar, o'zgarishlar jurnali.
+## Bo‘limlar
+
+Boshqaruv paneli, Nazorat va AI, Buyurtmalar, Rejalashtirish, Sutkalik reja, Mashinalar, Smenalar,
+Operator biriktirish, Ip ombori, Mato ombori, Jo‘natmalar, OTK, xodimlar va rollar, o‘zgarishlar jurnali.
+
+## Eslatma
+
+Bu demo: ma’lumotlar namunaviy va faqat brauzerda turadi — sahifa yangilansa, boshlang‘ich holatga qaytadi.
+Ko‘p foydalanuvchili, ma’lumotni saqlaydigan server versiyasi (Node.js + SQLite) alohida tayyorlanmoqda.
