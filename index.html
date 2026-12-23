@@ -4805,6 +4805,14 @@ html body{background:light-dark(#f5f6f8,#0f1416)!important}
 #triko-design .td-sidebar :is(.td-group,.td-sidebarfoot,.td-sidebarfoot *,.td-muted){color:#a9b7dc!important}
 #triko-design .td-sidebar .td-navbutton:hover{background:#22366f}
 #triko-design .td-sidebar .td-navbutton.active{background:#fff;color:#14234f}
+/* sahifa har doim oyna pastigacha to‘ladi */
+html{background:light-dark(#f5f6f8,#0f1416)!important}
+#triko-design:not(.mobile){display:flex;flex-direction:column;min-height:calc(100dvh - 24px)}
+#triko-design:not(.mobile)>*{min-width:0}
+#triko-design:not(.mobile)>.td-shell{flex:1 0 auto;width:100%}
+#triko-design .td-sidebar .td-sidebarfoot{border-top-color:#2f437c}
+#triko-design .td-sidebar .td-sidebarfoot .td-pill{background:#263b78!important;color:#dfe7fb!important}
+@media(max-width:760px){#triko-design .td-sidebar{padding-bottom:calc(76px + env(safe-area-inset-bottom))!important}}
 </style>
 <script>/* pastki menyu ikonkalari qayta chizilganda ham chiqsin */(()=>{const r=document.getElementById('triko-design');let w=0;new MutationObserver(()=>{if(w||!window.lucide||!r.querySelector('.td-bottomnav i[data-lucide]'))return;w=1;requestAnimationFrame(()=>{tdIcons();w=0})}).observe(r,{childList:true,subtree:true})})()</script>
 </body>
