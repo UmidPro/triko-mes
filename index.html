@@ -1164,7 +1164,7 @@
 #triko-design .td-avgpk{padding:10px 12px;border:1px dashed var(--t-line);border-radius:8px;background:var(--t-bg);min-height:42px;display:flex;align-items:center;gap:6px;font-size:15.5px}
 
 </style>
-<div class="td-studio"><div class="td-row"><span class="td-pill blue">TRIKO MES</span><span class="td-muted">v9.0 · namunaviy ma’lumotlar</span></div><div class="td-row"><label>Rol <select id="td-role" aria-label="Prototip roli"><option>Rahbar</option><option>Rejalashtiruvchi</option><option>Master</option><option>Omborchi</option><option>OTK</option><option>Sotuv</option><option>Buxgalter</option><option>Operator</option><option>Platforma egasi</option></select></label><button class="td-button" data-action="mobile">Mobil</button><button class="td-button" data-action="system">Dizayn tizimi</button><button class="td-button primary" data-action="go-changes">O‘zgarishlar</button></div></div>
+<div class="td-studio"><div class="td-row"><span class="td-pill blue">TRIKO MES</span><span class="td-muted">v9.1 · namunaviy ma’lumotlar</span></div><div class="td-row"><label>Rol <select id="td-role" aria-label="Prototip roli"><option>Rahbar</option><option>Rejalashtiruvchi</option><option>Master</option><option>Omborchi</option><option>OTK</option><option>Sotuv</option><option>Buxgalter</option><option>Operator</option><option>Platforma egasi</option></select></label><button class="td-button" data-action="mobile">Mobil</button><button class="td-button" data-action="system">Dizayn tizimi</button><button class="td-button primary" data-action="go-changes">O‘zgarishlar</button></div></div>
 <div class="td-shell"><button type="button" class="td-navbackdrop" data-action="close-nav" aria-label="Menyuni yopish"></button><aside class="td-sidebar"><div class="td-brand"><span class="td-brandmark">≋</span>TRIKO<span class="td-muted" style="font-size:13.5px;letter-spacing:1px">MES</span></div><nav id="td-nav" aria-label="Asosiy navigatsiya"></nav><div class="td-sidebarfoot"><span class="td-pill blue">BUSINESS · NAMUNA</span><div id="td-capacity"></div></div></aside><div class="td-main"><header class="td-topbar"><div class="td-row"><button type="button" class="td-burger" data-action="toggle-nav" aria-label="Menyuni ochish">☰</button><span class="td-avatar">UT</span><div><div id="td-company">UMID TEXTILE</div><small class="td-muted">Korxona ish maydoni</small></div><select id="td-scope" aria-label="Filial doirasi"><option value="all">Barcha filiallar</option><option value="Toshkent">Toshkent</option><option value="Farg‘ona">Farg‘ona</option></select></div><div class="td-row"><button class="td-button ghost" data-action="sync" id="td-sync">● Onlayn</button><button class="td-button ghost" data-action="notifications" aria-label="Bildirishnomalar"><span class="td-icon"><i data-lucide="bell" aria-hidden="true"></i></span><span id="td-bell-count">0</span></button><button class="td-button ghost" data-action="theme" aria-label="Yorug‘ yoki qorong‘i rejim">◐</button><span class="td-avatar">UJ</span></div><select id="td-mobile-nav" class="td-mobilemenu" aria-label="Sahifa tanlash"></select></header><main id="td-content" class="td-content"></main><nav id="td-bottom" class="td-bottomnav" aria-label="Mobil navigatsiya"></nav></div><div id="td-modal"></div><div id="td-toast" aria-live="polite"></div></div>
 <script>
 (()=>{
@@ -4729,7 +4729,50 @@ document.addEventListener('change',e=>{if(e.target?.id==='nb-overto'){const b=do
 CHANGES.unshift(['v8.9 · Ishlab chiqarish','Buyruq orqali ulashda ham lot','Mashina partiyasi retseptdagi asosiy ip lotiga bog‘lanadi — to‘qilgan kg ip qoldig‘iga yoziladi; elastanda likra ulush bo‘yicha',''],['v8.9 · Bitta qoida','Bir martalik tasdiq va haqiqiy ta’sir','«Baribir» bir marta so‘raladi; oynada mo‘ljallangan buyurtma shu mashinasiz qachon tugashi ko‘rsatiladi',''],['v8.9 · Buyruq qatori','Sozlashdagi mashina «bo‘sh» emas; rad etilsa — Subpudrat / Mijozga xat','',''],['v8.9 · Narx','Retsept oynasida elastan — likrali narx','',''],['v8.9 · Ip','Ulashda ip sexga berilmagan bo‘lsa eslatma','','']);
 
 
+/* v9.1 — To‘quvchi maydoni: yozilishi bilan o‘xshash ism-familiyalar shu joyda taklif qilinadi */
+(()=>{
+const CYR={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'yo',ж:'j',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'x',ц:'s',ч:'ch',ш:'sh',щ:'sh',ъ:'',ы:'i',ь:'',э:'e',ю:'yu',я:'ya',ў:'o',қ:'q',ғ:'g',ҳ:'h'};
+const nz=s=>String(s).toLowerCase().replace(/[а-яёўқғҳ]/g,c=>CYR[c]??c).replace(/['‘’ʻʼ`´]/g,'').replace(/\s+/g,' ').trim();
+// yozilgan bo‘lak so‘z boshiga necha harf farq bilan mos (terish xatosi uchun)
+const near=(q,w)=>{const n=q.length;let p=[...Array(w.length+1).keys()];for(let i=1;i<=n;i++){const c=[i];for(let j=1;j<=w.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(q[i-1]===w[j-1]?0:1));p=c}return Math.min(...p.slice(Math.max(0,n-1),n+2))};
+const score=(name,q)=>{if(!q)return 0;const w=nz(name).split(' ');let t=0;for(const x of q.split(' ')){let b=9;w.forEach((y,i)=>{const v=y.startsWith(x)?(i?.5:0):x.length>1&&y.includes(x)?2:x.length>2&&near(x,y)<=(x.length>5?2:1)?4:9;if(v<b)b=v});if(b===9)return null;t+=b}return t};
+const mark=(name,q)=>{const p=q.split(' ').filter(Boolean);return name.split(' ').map(w=>{const x=p.filter(x=>nz(w).startsWith(x)).sort((a,b)=>b.length-a.length)[0];if(!x)return esc(w);let k=0;while(k<w.length&&nz(w.slice(0,k)).length<x.length)k++;return `<mark>${esc(w.slice(0,k))}</mark>${esc(w.slice(k))}`}).join(' ')};
+crewPage=(prev=>function(){return prev().replace(/<datalist id="crewdl-[\s\S]*?<\/datalist>/g,'').replace(/ list="crewdl-[^"]*"/g,' role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="nb-crewpop" spellcheck="false"')})(crewPage);views.crew=crewPage;
+let inp=null,items=[],at=-1,typed=false,quiet=false;
+const pop=()=>{let p=document.getElementById('nb-crewpop');if(!p){p=document.createElement('div');p.id='nb-crewpop';p.className='nb-crewpop';p.setAttribute('role','listbox');p.setAttribute('aria-label','To‘quvchilar');p.hidden=true;p.addEventListener('mousedown',e=>e.preventDefault());p.addEventListener('click',e=>{const o=e.target.closest('[data-i]');if(o)choose(+o.dataset.i,false)})}
+ if(p.parentNode!==root)root.appendChild(p);return p};
+const ctx=()=>{const [mid,sh]=inp.dataset.crewin.split('|');const m=machines.find(x=>x.id===mid);return{m,sh:+sh,cur:crewOf(m,+sh)||''}};
+const place=()=>{if(!inp||pop().hidden)return;if(!inp.isConnected)return hide();const p=pop(),r=inp.getBoundingClientRect(),nav=document.querySelector('.td-bottomnav'),nb=nav&&nav.offsetHeight&&getComputedStyle(nav).position==='fixed'?nav.offsetHeight:0,H=Math.min(innerHeight-nb,window.visualViewport?visualViewport.height:innerHeight);if(r.bottom<0||r.top>H)return hide();
+ const w=Math.min(Math.max(r.width,300),innerWidth-16);p.style.width=w+'px';p.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px';
+ const below=H-r.bottom-12,above=r.top-12,up=below<Math.min(p.scrollHeight,220)&&above>below;p.style.maxHeight=Math.min(320,Math.max(120,up?above:below))+'px';p.style.top=up?'auto':r.bottom+5+'px';p.style.bottom=up?innerHeight-r.top+5+'px':'auto'};
+const hide=()=>{const p=pop();p.hidden=true;at=-1;if(inp){inp.setAttribute('aria-expanded','false');inp.removeAttribute('aria-activedescendant')}};
+const active=()=>{pop().querySelectorAll('[data-i]').forEach(o=>{const on=+o.dataset.i===at;o.classList.toggle('on',on);o.setAttribute('aria-selected',on);if(on)o.scrollIntoView({block:'nearest'})});at>=0?inp.setAttribute('aria-activedescendant','nb-cp-'+at):inp.removeAttribute('aria-activedescendant')};
+const show=()=>{if(!inp)return;const {m,sh,cur}=ctx(),q=typed?nz(inp.value):'';
+ items=(crewPool[m.branch]||[]).map(n=>{const other=!!crews[m.branch]?.[1-sh]?.some(c=>c[0]===n&&c[1].length),miss=skillMiss(n,m),ld=crewLoad(m.branch,sh,n);return{n,s:score(n,q),ld,cur:n===cur,no:other?`${SHIFTS[1-sh].n}da ishlaydi`:miss?`malakasi yo‘q: ${miss}`:''}}).filter(x=>x.s!==null).sort((a,b)=>!!a.no-!!b.no||a.s-b.s||(q?0:b.cur-a.cur)||a.ld-b.ld||a.n.localeCompare(b.n));
+ if(q&&items.some(x=>x.s<4))items=items.filter(x=>x.s<4); // aniq mosi bo‘lsa, taxminiysi ko‘rsatilmaydi
+ const far=items.length||!q?[]:Object.entries(crewPool).filter(([b])=>b!==m.branch).flatMap(([b,L])=>L.filter(n=>score(n,q)!==null).map(n=>`${n} (${b})`));
+ const p=pop();p.innerHTML=items.length?items.map((x,i)=>`<div class="nb-cpi ${x.no?'no':''}" role="option" id="nb-cp-${i}" data-i="${i}" ${x.no?'aria-disabled="true"':''}><span class="nb-cpn">${mark(x.n,q)}</span><small>${x.no?esc(x.no):x.cur?'hozir shu mashinada':x.ld?`${x.ld} mashina`:'bo‘sh'}</small></div>`).join(''):`<div class="nb-cpe">${far.length?`Boshqa filialda ishlaydi: ${esc(far.slice(0,3).join(', '))}`:`«${esc(inp.value.trim())}» bo‘yicha ${esc(m.branch)} filialida to‘quvchi topilmadi`}</div>`;
+ p.hidden=false;inp.setAttribute('aria-expanded','true');at=q?items.findIndex(x=>!x.no):-1;place();active()};
+const choose=(i,key)=>{const x=items[i];if(!x||!inp)return;if(x.no){toast(`${x.n}: ${x.no}`);return}
+ const {m,sh,cur}=ctx(),d=inp.dataset.crewin,el=inp;hide();typed=false;
+ if(x.n===cur){el.value=cur;if(!key)el.blur();return}
+ quiet=true;el.value=cur;const r=setCrew(m.id,sh,x.n);state.crewFocus=m.id;inp=null;render();toast(r.err||`${m.id} · ${SHIFTS[sh].n}: ${x.n}`);
+ if(key){const y=root.querySelector(`[data-crewin="${d}"]`);if(y)y.focus({preventScroll:true})}quiet=false};
+const isIn=t=>t&&t.dataset&&t.dataset.crewin;
+root.addEventListener('focusin',e=>{if(!isIn(e.target))return;inp=e.target;typed=false;if(quiet)return;inp.select();show()});
+root.addEventListener('click',e=>{if(isIn(e.target)&&pop().hidden){inp=e.target;show()}});
+root.addEventListener('input',e=>{if(!isIn(e.target))return;inp=e.target;typed=true;show()});
+root.addEventListener('focusout',e=>{if(!isIn(e.target)||e.target!==inp||quiet)return;const {cur}=ctx();hide();inp.value=cur;typed=false;inp=null});
+// tanlanmagan chala yozuv hech narsani o‘zgartirmaydi
+window.addEventListener('change',e=>{if(isIn(e.target))e.stopPropagation()},true);
+root.addEventListener('keydown',e=>{if(!isIn(e.target))return;inp=e.target;const k=e.key,open=!pop().hidden;
+ if(k==='ArrowDown'||k==='ArrowUp'){e.preventDefault();if(!open){show();return}const ok=items.map((x,i)=>x.no?-1:i).filter(i=>i>=0);if(!ok.length)return;const j=ok.indexOf(at);at=ok[k==='ArrowDown'?(j+1)%ok.length:j<=0?ok.length-1:j-1];active()}
+ else if(k==='Enter'){e.preventDefault();if(open&&at>=0)choose(at,true)}
+ else if(k==='Escape'&&open){e.preventDefault();e.stopPropagation();inp.value=ctx().cur;typed=false;hide()}});
+window.addEventListener('scroll',e=>{if(e.target!==document.getElementById('nb-crewpop'))place()},true);window.addEventListener('resize',place);
+})();
 CHANGES.unshift(['v9.0 · Ko‘rinish','Yangi dizayn: oq-kulrang fon, ko‘k va navy','Yozuvlar yiriklashdi, holat belgilari aniqroq, kartalarda yengil soya; telefonda pastki menyu ikonkalari va «Buyruq» tugmasi tuzatildi. Ish tartibi o‘zgarmadi.','','']);
+CHANGES.unshift(['v9.1 · Operator biriktirish','Ism yozilishi bilan o‘xshash to‘quvchilar taklif qilinadi','Ism yoki familiya bo‘yicha, bir harf xato yoki kirillcha yozilsa ham topadi. Band va malakasi yo‘q to‘quvchi sababi bilan ko‘rinadi.','','']);
 render();
 })();
 </script>
@@ -4813,6 +4856,17 @@ html{background:light-dark(#f5f6f8,#0f1416)!important}
 #triko-design .td-sidebar .td-sidebarfoot{border-top-color:#2f437c}
 #triko-design .td-sidebar .td-sidebarfoot .td-pill{background:#263b78!important;color:#dfe7fb!important}
 @media(max-width:760px){#triko-design .td-sidebar{padding-bottom:calc(76px + env(safe-area-inset-bottom))!important}}
+/* to‘quvchi takliflari */
+#triko-design .nb-crewpop{position:fixed;z-index:80;overflow:auto;overscroll-behavior:contain;background:var(--t-surface);border:1px solid var(--t-line);border-radius:10px;padding:5px;box-shadow:0 2px 6px light-dark(#14234f14,#0006),0 10px 24px light-dark(#14234f1f,#0008)}
+#triko-design .nb-crewpop[hidden]{display:none}
+#triko-design .nb-cpi{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:40px;padding:6px 11px;border-radius:7px;cursor:pointer}
+#triko-design .nb-cpn{font-weight:500;color:var(--t-text)}
+#triko-design .nb-cpn mark{background:none;color:var(--t-blue);font-weight:700}
+#triko-design .nb-cpi small{color:var(--t-muted);font-size:14px;text-align:right}
+#triko-design .nb-cpi:hover:not(.no),#triko-design .nb-cpi.on{background:var(--t-blue-bg)}
+#triko-design .nb-cpi.no{cursor:not-allowed}#triko-design .nb-cpi.no .nb-cpn{color:var(--t-muted)}
+#triko-design .nb-cpe{padding:11px;color:var(--t-muted)}
+@media(max-width:760px){#triko-design .nb-cpi{min-height:48px}}
 </style>
 <script>/* pastki menyu ikonkalari qayta chizilganda ham chiqsin */(()=>{const r=document.getElementById('triko-design');let w=0;new MutationObserver(()=>{if(w||!window.lucide||!r.querySelector('.td-bottomnav i[data-lucide]'))return;w=1;requestAnimationFrame(()=>{tdIcons();w=0})}).observe(r,{childList:true,subtree:true})})()</script>
 </body>

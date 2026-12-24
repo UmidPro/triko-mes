@@ -3,7 +3,7 @@
 Trikotaj (doiraviy to‘quv) sexlari uchun ishlab chiqarishni boshqarish tizimi.
 
 - **Demo:** https://umidpro.github.io/triko-mes/
-- **Versiya:** prototip v9.0 — bitta `index.html` fayl, o‘rnatish talab qilinmaydi.
+- **Versiya:** prototip v9.1 — bitta `index.html` fayl, o‘rnatish talab qilinmaydi.
 
 ## Bo‘limlar
 
